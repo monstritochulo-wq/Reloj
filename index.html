@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Reloj</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font-family:"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#clock{display:flex;align-items:center;justify-content:center}
+.d{position:relative;width:19vw;height:52vh;margin:0 .8vw;perspective:900px}
+.d div{position:absolute;left:0;width:100%;height:50%;overflow:hidden;background:#161616;backface-visibility:hidden;box-sizing:border-box}
+.d i{position:absolute;left:0;width:100%;height:200%;font-style:normal;font-weight:700;font-size:40vh;line-height:52vh;text-align:center;color:#fff}
+.t,.ft{top:0;border-radius:1.2vh 1.2vh 0 0;border-bottom:1px solid #000}
+.b,.fb{bottom:0;border-radius:0 0 1.2vh 1.2vh}
+.b i,.fb i{top:-100%}
+.t,.b{z-index:1}
+.ft{z-index:3;transform-origin:50% 100%}
+.fb{z-index:2;transform-origin:50% 0;transform:rotateX(90deg)}
+.go .ft{animation:ft .28s ease-in forwards}
+.go .fb{animation:fb .28s .28s ease-out forwards}
+@keyframes ft{to{transform:rotateX(-90deg)}}
+@keyframes fb{to{transform:rotateX(0)}}
+.c{width:2.6vw}
+.c span{display:block;width:1.8vh;height:1.8vh;background:#fff;border-radius:50%;margin:2.6vh auto}
+#date{margin-top:4vh;text-align:center}
+#wd{font-size:6vh}
+#fd{font-size:3.6vh;color:#8a8a8a;margin-top:.6vh}
+#veil{position:fixed;left:0;top:0;right:0;bottom:0;background:#000;opacity:0;pointer-events:none;z-index:10}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:none;justify-content:center;flex-wrap:wrap;padding:10px;background:#111}
+#bar button{background:#222;color:#fff;border:1px solid #444;border-radius:6px;padding:14px 18px;font-size:18px;margin:4px}
+#st{width:100%;text-align:center;color:#8a8a8a;font-size:14px;margin-top:4px}
+@media (orientation:portrait){
+.d{width:20vw;height:34vw;margin:0 .6vw}
+.d i{font-size:26vw;line-height:34vw}
+.c{width:3vw}
+#wd{font-size:5vw}
+#fd{font-size:3vw}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="clock"></div>
+  <div id="date"><div id="wd"></div><div id="fd"></div></div>
+</div>
+<div id="veil"></div>
+<div id="bar">
+  <button id="bm">Menos brillo</button>
+  <button id="bp">Más brillo</button>
+  <button id="bn"></button>
+  <button id="ba"></button>
+  <button id="bw"></button>
+  <button id="bf">Pantalla completa</button>
+  <div id="st"></div>
+</div>
+
+<script>
+var DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+var S={lvl:1,auto:1,anim:1,wl:1};
+try{var sv=JSON.parse(localStorage.getItem('reloj')||'null');if(sv){for(var k in sv){S[k]=sv[k];}}}catch(e){}
+function save(){try{localStorage.setItem('reloj',JSON.stringify(S));}catch(e){}}
+
+var clock=document.getElementById('clock'),cards=[],html='',n;
+function cardHtml(){return '<div class="d"><div class="t"><i></i></div><div class="b"><i></i></div><div class="ft"><i></i></div><div class="fb"><i></i></div></div>';}
+html=cardHtml()+cardHtml()+'<div class="c"><span></span><span></span></div>'+cardHtml()+cardHtml();
+clock.innerHTML=html;
+var els=clock.getElementsByClassName('d');
+for(n=0;n<els.length;n++){cards.push({el:els[n],v:'',i:els[n].getElementsByTagName('i'),t:0});}
+
+function setD(c,v){
+  if(c.v===v)return;
+  var old=c.v,I=c.i;
+  clearTimeout(c.t);
+  if(old===''||!S.anim){
+    I[0].textContent=I[1].textContent=I[2].textContent=I[3].textContent=v;
+    c.el.className='d';c.v=v;return;
+  }
+  I[0].textContent=v;I[1].textContent=old;I[2].textContent=old;I[3].textContent=v;
+  c.el.className='d';void c.el.offsetWidth;c.el.className='d go';
+  c.v=v;
+  c.t=setTimeout(function(){I[1].textContent=v;I[2].textContent=v;c.el.className='d';},620);
+}
+
+function veil(h){
+  var l=S.lvl;
+  if(S.auto&&(h>=22||h<7)&&l>0.25)l=0.25;
+  document.getElementById('veil').style.opacity=String(Math.round((1-l)*100)/100);
+  return l;
+}
+
+function update(){
+  var d=new Date(),h=d.getHours(),m=d.getMinutes();
+  var hh=(h<10?'0':'')+h,mm=(m<10?'0':'')+m;
+  setD(cards[0],hh.charAt(0));setD(cards[1],hh.charAt(1));
+  setD(cards[2],mm.charAt(0));setD(cards[3],mm.charAt(1));
+  document.getElementById('wd').textContent=DIAS[d.getDay()];
+  document.getElementById('fd').textContent=d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear();
+  veil(h);
+  refresh();
+}
+function tick(){
+  update();
+  var d=new Date();
+  setTimeout(tick,60000-(d.getSeconds()*1000+d.getMilliseconds())+80);
+}
+
+var lock=null,wlMsg='';
+function wake(){
+  if(!S.wl){wlMsg='apagada';return;}
+  if(!navigator.wakeLock){wlMsg='no disponible en este navegador';refresh();return;}
+  if(document.hidden||lock)return;
+  navigator.wakeLock.request('screen').then(function(l){
+    lock=l;wlMsg='activa';
+    l.addEventListener('release',function(){lock=null;});
+    refresh();
+  },function(){wlMsg='rechazada por el sistema';refresh();});
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden){update();wake();}});
+
+function refresh(){
+  var h=new Date().getHours();
+  document.getElementById('bn').textContent='Noche automática: '+(S.auto?'sí':'no');
+  document.getElementById('ba').textContent='Animación: '+(S.anim?'sí':'no');
+  document.getElementById('bw').textContent='Mantener encendida: '+(S.wl?'sí':'no');
+  var eff=Math.round(veil(h)*100);
+  document.getElementById('st').textContent='Brillo '+eff+' %. Pantalla encendida: '+(S.wl?wlMsg:'apagada')+(wlMsg.indexOf('no disp')===0||wlMsg.indexOf('rech')===0?' (usá "Permanecer activo" en opciones de desarrollador)':'');
+}
+
+var hideT=0;
+function showBar(){
+  var b=document.getElementById('bar');
+  b.style.display='flex';refresh();
+  clearTimeout(hideT);
+  hideT=setTimeout(function(){b.style.display='none';},7000);
+}
+function keep(){showBar();}
+document.getElementById('app').onclick=function(){
+  var b=document.getElementById('bar');
+  if(b.style.display==='flex'){b.style.display='none';clearTimeout(hideT);}else showBar();
+};
+document.getElementById('bm').onclick=function(){S.lvl=Math.max(0.1,Math.round((S.lvl-0.15)*100)/100);save();update();keep();};
+document.getElementById('bp').onclick=function(){S.lvl=Math.min(1,Math.round((S.lvl+0.15)*100)/100);save();update();keep();};
+document.getElementById('bn').onclick=function(){S.auto=S.auto?0:1;save();update();keep();};
+document.getElementById('ba').onclick=function(){S.anim=S.anim?0:1;save();refresh();keep();};
+document.getElementById('bw').onclick=function(){
+  S.wl=S.wl?0:1;save();
+  if(!S.wl&&lock){try{lock.release();}catch(e){}lock=null;}
+  if(S.wl)wake();
+  refresh();keep();
+};
+document.getElementById('bf').onclick=function(){
+  var d=document,e=d.documentElement;
+  if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);}
+  else{var f=e.requestFullscreen||e.webkitRequestFullscreen;if(f){try{f.call(e);}catch(x){}}}
+  keep();
+};
+
+tick();
+wake();
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+</script>
+</body>
+</html>
